@@ -3,8 +3,8 @@ from pathlib import Path
 import numpy as np
 from sentence_transformers import SentenceTransformer
 
-from chunker import chunk_document
-from loader import load_documents
+from ingestion.chunker import chunk_document
+from ingestion.loader import load_documents
 
 MODEL_NAME = "BAAI/bge-small-en-v1.5"
 OUTPUT_DIR = Path("data/embeddings")

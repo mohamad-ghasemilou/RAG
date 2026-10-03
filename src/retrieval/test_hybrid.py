@@ -1,9 +1,8 @@
-import numpy as np
 from qdrant_client import QdrantClient
 from sentence_transformers import SentenceTransformer
 
-from bm25_retriever import BM25Retriever
-from hybrid_retriever import HybridRetriever
+from retrieval.bm25_retriever import BM25Retriever
+from retrieval.hybrid_retriever import HybridRetriever
 
 
 QDRANT_URL = "http://localhost:6333"

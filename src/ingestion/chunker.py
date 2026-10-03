@@ -1,6 +1,6 @@
 import re
 
-from loader import load_documents
+from ingestion.loader import load_documents
 
 
 CHUNK_SIZE = 500

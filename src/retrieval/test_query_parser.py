@@ -1,4 +1,4 @@
-from query_parser import QueryParser
+from retrieval.query_parser import QueryParser
 
 
 questions = [
