@@ -1,5 +1,19 @@
-uv run src/flask_app.py           
-uv run src/main.py
+project1 - my first production RAG
+build:
+document ingestion pipeline
+chunking + embeddings
+vector DB(qdrant, FAISS / Chroma / weaviate / pinecone)
+retrieval + generation pipeline
+streaming UI
+
+stretch goals:
+hybrid search(BM25, vector)
+reranker
+evaluation dataset
+
+turn ON VPN
+terminal: uv run src/flask_app.py
+new tab: uv run src/main.py
 
 -------------------
 Question

@@ -3,6 +3,7 @@ import os
 import requests
 from dotenv import load_dotenv
 from openai import OpenAI
+from openai.types.chat import ChatCompletionUserMessageParam
 from sentence_transformers import SentenceTransformer
 from qdrant_client import QdrantClient
 
@@ -21,7 +22,10 @@ client = OpenAI(
     base_url="https://openrouter.ai/api/v1",
     api_key=os.environ["OPENROUTER_API_KEY"],
 )
-
+# client = OpenAI(
+#     base_url="http://localhost:11434/v1",
+#     api_key="ollama",
+# )
 
 def retrieve(question, model, qdrant):
     query_vector = model.encode(
@@ -79,42 +83,51 @@ def rerank(question, results):
 
 
 def generate_answer(question, results):
-    context_parts = []
+    sources = []
 
     for index, result in enumerate(results, start=1):
-        context_parts.append(
+        sources.append(
             f"""
-SOURCE {index}
-File: {result["source"]}
+SOURCE [{index}]
+Book: {result["source"]}
 Chunk: {result["chunk_index"]}
 
 {result["text"]}
 """
         )
 
-    context = "\n\n---\n\n".join(context_parts)
+    context = "\n".join(sources)
 
     prompt = f"""
-Use the following sources to answer the question.
+You are a question-answering system using retrieved book passages.
 
-Only use information supported by the provided sources.
-If the answer cannot be determined from the sources, say:
-"I don't know based on the provided context."
+Answer the user's question using ONLY the provided sources.
 
-CONTEXT:
+Rules:
+1. Every factual claim must have a citation immediately after it.
+2. Citations must use this exact format: [1], [2], [3], etc.
+3. You may use multiple citations such as [1][3].
+4. Only cite sources that actually support the claim.
+5. Do not invent citation numbers.
+6. Do not use outside knowledge.
+7. If the sources do not contain enough information, say:
+   "I don't know based on the provided sources."
+
+Retrieved sources:
+
 {context}
 
-QUESTION:
+Question:
 {question}
 """
 
     response = client.chat.completions.create(
         model="openrouter/free",
         messages=[
-            {
-                "role": "user",
-                "content": prompt,
-            }
+            ChatCompletionUserMessageParam(
+                role="user",
+                content=prompt,
+            )
         ],
     )
 
