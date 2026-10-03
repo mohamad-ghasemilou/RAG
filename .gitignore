@@ -1,0 +1,27 @@
+# Environment
+.env
+.venv/
+
+# Python
+__pycache__/
+*.py[cod]
+
+# macOS
+.DS_Store
+
+# IDE
+.idea/
+
+# Hugging Face / local ML models
+.models/
+**/.models/
+
+# Generated RAG data
+data/documents/
+data/embeddings/
+
+# Local vector database
+qdrant_data/
+
+# Logs
+*.log

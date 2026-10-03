@@ -1,117 +1,94 @@
-from flask import Flask, request, jsonify
-import threading
-import json
+from flask import Flask, jsonify, request
 from FlagEmbedding import FlagReranker
-import numpy as np
-import torch
-import threading
-import logging
-import os
-from utils import generate_embedding
-# Initialize models globally to load them once
-reranker = FlagReranker('BAAI/bge-reranker-base', cache_dir=os.environ["MODEL_M3"], use_fp16=False)
+
+
+MODEL_NAME = "BAAI/bge-reranker-base"
+
+reranker = FlagReranker(
+    MODEL_NAME,
+    use_fp16=False,
+)
 
 app = Flask(__name__)
 
-@app.route('/.well-known/ready', methods=['GET'])
+
+@app.route("/.well-known/ready", methods=["GET"])
 def readiness_check():
     return "Ready", 200
 
-@app.route('/meta', methods=['GET'])
-def readiness_check_2():
-    return jsonify({'status': 'Ready'}), 200
 
-@app.route('/rerank', methods=['POST'])
+@app.route("/meta", methods=["GET"])
+def meta():
+    return jsonify(
+        {
+            "status": "Ready",
+            "model": MODEL_NAME,
+        }
+    ), 200
+
+
+@app.route("/rerank", methods=["POST"])
 def rerank():
     try:
-        data = None
-        try:
-            # Attempt to parse as JSON first
-            data = request.json
-            if data is None:
-                # If request.json was empty, try decoding raw data as JSON string
-                text_str = request.data.decode("utf-8")
-                data = json.loads(text_str)
-            # The entire request body is the JSON object Weaviate sends
-            text = data
-        except Exception as e:
-            # Fallback for unexpected data formats
-            try:
-                text_str = request.data.decode("utf-8")
-                text = json.loads(text_str)
-            except Exception as e_inner:
-                print(f"Error parsing request data: {e_inner}")
-                return jsonify({'error': f"Could not parse request body: {e_inner}"}), 400
+        data = request.get_json()
 
-        # Validate expected input format from Weaviate
-        if not isinstance(text, dict) or 'query' not in text or 'documents' not in text:
-            print(f"Invalid input format. Expected dict with 'query' and 'documents'. Got: {text}")
-            return jsonify({'error': "Invalid input format. Expected a dictionary with 'query' and 'documents'."}), 400
+        if not data:
+            return jsonify({"error": "Request body is required"}), 400
 
-        query = text['query']
-        documents = text['documents']
+        query = data.get("query")
+        documents = data.get("documents")
+
+        if not query:
+            return jsonify({"error": "Missing 'query'"}), 400
+
+        if not isinstance(documents, list):
+            return jsonify({"error": "'documents' must be a list"}), 400
 
         if not documents:
-            # Return an empty list of scores if no documents are provided for reranking
-            # This handles cases where Weaviate might send an empty list, preventing errors
-            return jsonify({'scores': []})
+            return jsonify({"results": []}), 200
 
-        # Prepare pairs for the reranker model
-        compares = [(query, doc) for doc in documents]
-        
-        # Compute scores using the FlagReranker model
-        scores = reranker.compute_score(compares)
+        pairs = [(query, document) for document in documents]
 
-        # Convert scores (typically a NumPy array or tensor) to a Python list
-        scores_list = scores.tolist() if hasattr(scores, 'tolist') else scores
+        scores = reranker.compute_score(pairs)
 
-        # Construct the response in the format Weaviate's reranker-transformers module expects
-        # This includes the original document text and its computed score
-        reranked_results = []
-        for i, doc_text in enumerate(documents):
-            score = scores_list[i]
-            reranked_results.append({
-                "document": doc_text,  # Include the original document text
-                "score": float(score)  # Use "score" as the key, ensuring float type
-            })
+        if not isinstance(scores, list):
+            scores = scores.tolist()
 
-        return jsonify({'scores': reranked_results}) # Top-level key is "scores" (plural)
+        results = [
+            {
+                "document": document,
+                "score": float(score),
+            }
+            for document, score in zip(documents, scores)
+        ]
 
-    except Exception as e:
-        print(f"Unhandled error in /rerank: {e}")
-        return jsonify({'error': str(e)}), 500
+        # Highest relevance first
+        results = [
+            {
+                "document": document,
+                "score": float(score),
+            }
+            for document, score in zip(documents, scores)
+        ]
 
-@app.route('/vectors', methods=['POST']) 
-def vectorize():
-    try:
-        try:
-            data = request.json.get('text')
-        except Exception as e:
-            try:
-                data = request.data.decode("utf-8")
-            except Exception as e:
-                print(e)
-        text = json.loads(data)
-        if isinstance(text, str):
-            text = [text]
-        else:
-            text =text['text']
-            
-        embeddings = generate_embedding(text)
+        results.sort(
+            key=lambda result: result["score"],
+            reverse=True,
+        )
 
-        return jsonify({'vector': embeddings})
+        return jsonify({"scores": results}), 200
+
+    except Exception as error:
+        return jsonify({"error": str(error)}), 500
 
 
-    except Exception as e:
-        return jsonify({'error': str(e)}), 500
-    
-app.logger.disabled = True
-# Get the Flask app's logger
-log = logging.getLogger('werkzeug')
-# Set logging level (ERROR or CRITICAL suppresses routing logs)
-log.setLevel(logging.ERROR)
 def run_app():
-    app.run(host='0.0.0.0', port=5000, debug = False)
+    app.run(
+        host="0.0.0.0",
+        port=5000,
+        debug=False,
+    )
 
-flask_thread = threading.Thread(target=run_app)
-flask_thread.start()
+
+if __name__ == "__main__":
+    run_app()
