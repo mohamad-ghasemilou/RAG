@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>RAG Chat</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 900px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+
+        form {
+            display: flex;
+            gap: 10px;
+        }
+
+        input {
+            flex: 1;
+            padding: 12px;
+            font-size: 16px;
+        }
+
+        button {
+            padding: 12px 20px;
+            cursor: pointer;
+        }
+
+        #answer {
+            margin-top: 30px;
+            white-space: pre-wrap;
+            line-height: 1.6;
+        }
+
+        #sources {
+            margin-top: 30px;
+        }
+
+        .source {
+            border: 1px solid #ddd;
+            padding: 12px;
+            margin-top: 10px;
+        }
+
+        .source-text {
+            white-space: pre-wrap;
+            margin-top: 10px;
+            color: #555;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>RAG Chat</h1>
+
+    <form id="form">
+        <input
+            id="question"
+            placeholder="Ask a question..."
+            autocomplete="off"
+        />
+
+        <button type="submit">
+            Ask
+        </button>
+    </form>
+
+    <h2>Answer</h2>
+
+    <div id="answer"></div>
+
+    <h2>Sources</h2>
+
+    <div id="sources"></div>
+
+    <script>
+        const form = document.getElementById("form");
+        const questionInput = document.getElementById("question");
+        const answerElement = document.getElementById("answer");
+        const sourcesElement = document.getElementById("sources");
+
+        form.addEventListener("submit", async (event) => {
+            event.preventDefault();
+
+            const question = questionInput.value.trim();
+
+            if (!question) {
+                return;
+            }
+
+            answerElement.textContent = "";
+            sourcesElement.innerHTML = "";
+
+            const url =
+                `/ask?question=${encodeURIComponent(question)}`;
+
+            const response = await fetch(url);
+
+            if (!response.ok) {
+                answerElement.textContent =
+                    "Request failed.";
+                return;
+            }
+
+            const reader =
+                response.body.getReader();
+
+            const decoder =
+                new TextDecoder();
+
+            let buffer = "";
+
+            while (true) {
+                const { value, done } =
+                    await reader.read();
+
+                if (done) {
+                    break;
+                }
+
+                buffer += decoder.decode(
+                    value,
+                    { stream: true }
+                );
+
+                const events =
+                    buffer.split("\n\n");
+
+                buffer =
+                    events.pop();
+
+                for (const event of events) {
+                    if (!event.startsWith("data: ")) {
+                        continue;
+                    }
+
+                    const json =
+                        event.slice(6);
+
+                    const data =
+                        JSON.parse(json);
+
+                    if (data.type === "sources") {
+                        renderSources(
+                            data.sources
+                        );
+                    }
+
+                    if (data.type === "token") {
+                        answerElement.textContent +=
+                            data.content;
+                    }
+                }
+            }
+        });
+
+        function renderSources(sources) {
+            sourcesElement.innerHTML = "";
+
+            sources.forEach((source, index) => {
+                const element =
+                    document.createElement("div");
+
+                element.className = "source";
+
+                element.innerHTML = `
+                    <strong>
+                        ${index + 1}. ${source.source}
+                    </strong>
+
+                    <div>
+                        Chunk: ${source.chunk_index}
+                    </div>
+
+                    <div>
+                        Reranker score:
+                        ${source.reranker_score}
+                    </div>
+
+                    <div class="source-text">
+                        ${source.text}
+                    </div>
+                `;
+
+                sourcesElement.appendChild(
+                    element
+                );
+            });
+        }
+    </script>
+
+</body>
+</html>

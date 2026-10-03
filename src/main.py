@@ -16,31 +16,48 @@ def main():
 
     print("Retrieving and reranking...")
 
-    result = rag.ask(question)
+    stream = rag.ask_stream(question)
+
+    sources = None
 
     print()
     print("=" * 80)
     print("ANSWER")
     print("=" * 80)
     print()
-    print(result["answer"])
+
+    for event in stream:
+        if event["type"] == "sources":
+            sources = event["sources"]
+
+        elif event["type"] == "token":
+            print(
+                event["content"],
+                end="",
+                flush=True,
+            )
+
+    print()
 
     print()
     print("=" * 80)
     print("SOURCES")
     print("=" * 80)
 
-    for index, source in enumerate(
-        result["sources"],
-        start=1,
-    ):
-        print()
-        print(f"{index}. {source['source']}")
-        print(f"   Chunk: {source['chunk_index']}")
-        print(
-            f"   Reranker score: "
-            f"{source['reranker_score']}"
-        )
+    if sources:
+        for index, source in enumerate(
+            sources,
+            start=1,
+        ):
+            print()
+            print(f"{index}. {source['source']}")
+            print(
+                f"   Chunk: {source['chunk_index']}"
+            )
+            print(
+                f"   Reranker score: "
+                f"{source['reranker_score']}"
+            )
 
 
 if __name__ == "__main__":

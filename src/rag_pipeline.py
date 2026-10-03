@@ -27,7 +27,7 @@ RERANKER_URL = "http://localhost:5000/rerank"
 LLM_BASE_URL = "https://openrouter.ai/api/v1"
 
 TOP_RETRIEVAL = 20
-TOP_RERANKED = 5
+TOP_RERANKED = 3
 
 
 class RAGPipeline:
@@ -196,33 +196,44 @@ class RAGPipeline:
 
         return "\n\n".join(context_parts)
 
-    def generate_answer(self, question, results):
+    def build_messages(self, question, results):
         context = self.build_context(results)
 
         prompt = f"""
-Use the following context to answer the question.
+You are a question-answering system using retrieved book passages.
 
-Only use information supported by the context.
+Answer the user's question using ONLY the provided sources.
 
-Cite sources using [1], [2], etc.
+Rules:
+1. Every factual claim must have a citation immediately after it.
+2. Citations must use this exact format: [1], [2], [3], etc.
+3. You may use multiple citations such as [1][3].
+4. Only cite sources that actually support the claim.
+5. Do not invent citation numbers.
+6. Do not use outside knowledge.
+7. If the sources do not contain enough information, say:
+   "I don't know based on the provided sources."
 
-CONTEXT:
+Retrieved sources:
 
 {context}
 
-QUESTION:
-
+Question:
 {question}
-
-Answer the question clearly and concisely.
 """
 
-        messages = [
+        return [
             ChatCompletionUserMessageParam(
                 role="user",
                 content=prompt,
             )
         ]
+
+    def generate_answer(self, question, results):
+        messages = self.build_messages(
+            question,
+            results,
+        )
 
         start = time.perf_counter()
 
@@ -257,6 +268,59 @@ Answer the question clearly and concisely.
             )
 
         return answer
+
+    def stream_answer(self, question, results):
+        messages = self.build_messages(
+            question,
+            results,
+        )
+
+        start = time.perf_counter()
+
+        stream = self.client.chat.completions.create(
+            model=self.llm_model,
+            messages=messages,
+            stream=True,
+            timeout=60,
+        )
+
+        first_token = True
+        output_tokens = 0
+
+        for chunk in stream:
+            if not chunk.choices:
+                continue
+
+            delta = chunk.choices[0].delta.content
+
+            if not delta:
+                continue
+
+            if first_token:
+                first_token_ms = (
+                    time.perf_counter() - start
+                ) * 1000
+
+                logger.info(
+                    "llm_first_token=%.2fms",
+                    first_token_ms,
+                )
+
+                first_token = False
+
+            output_tokens += 1
+
+            yield delta
+
+        total_ms = (
+            time.perf_counter() - start
+        ) * 1000
+
+        logger.info(
+            "llm_stream=%.2fms | output_chunks=%d",
+            total_ms,
+            output_tokens,
+        )
 
     def ask(self, question):
         request_id = str(uuid.uuid4())
@@ -303,3 +367,48 @@ Answer the question clearly and concisely.
                 reranked_results
             ),
         }
+
+    def ask_stream(self, question):
+        request_id = str(uuid.uuid4())
+
+        request_start = time.perf_counter()
+
+        logger.info(
+            "stream_request_started | id=%s | question=%s",
+            request_id,
+            question,
+        )
+
+        hybrid_results = self.hybrid_search(
+            question
+        )
+
+        reranked_results = self.rerank(
+            question,
+            hybrid_results,
+        )
+
+        yield {
+            "type": "sources",
+            "sources": reranked_results,
+        }
+
+        for token in self.stream_answer(
+            question,
+            reranked_results,
+        ):
+            yield {
+                "type": "token",
+                "content": token,
+            }
+
+        total_ms = (
+            time.perf_counter() - request_start
+        ) * 1000
+
+        logger.info(
+            "stream_request_finished | id=%s | total=%.2fms | sources=%d",
+            request_id,
+            total_ms,
+            len(reranked_results),
+        )
