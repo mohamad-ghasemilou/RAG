@@ -1,6 +1,9 @@
 import os
-from dotenv import load_dotenv
+import time
+import uuid
+
 import requests
+from dotenv import load_dotenv
 from openai import OpenAI
 from openai.types.chat import ChatCompletionUserMessageParam
 from qdrant_client import QdrantClient
@@ -8,8 +11,11 @@ from sentence_transformers import SentenceTransformer
 
 from bm25_retriever import BM25Retriever
 from hybrid_retriever import HybridRetriever
+from logger import logger
+
 
 load_dotenv()
+
 
 QDRANT_URL = "http://localhost:6333"
 COLLECTION_NAME = "books"
@@ -43,21 +49,40 @@ class RAGPipeline:
         )
 
         self.client = OpenAI(
-            base_url="https://openrouter.ai/api/v1",
+            base_url=LLM_BASE_URL,
             api_key=os.environ["OPENROUTER_API_KEY"],
         )
 
     def semantic_search(self, question):
+        start = time.perf_counter()
+
         query_vector = self.embedding_model.encode(
             question,
             normalize_embeddings=True,
         ).tolist()
+
+        embedding_ms = (
+            time.perf_counter() - start
+        ) * 1000
+
+        start = time.perf_counter()
 
         search_result = self.qdrant.query_points(
             collection_name=COLLECTION_NAME,
             query=query_vector,  # type: ignore[arg-type]
             limit=TOP_RETRIEVAL,
             with_payload=True,
+        )
+
+        qdrant_ms = (
+            time.perf_counter() - start
+        ) * 1000
+
+        logger.info(
+            "embedding=%.2fms | qdrant=%.2fms | results=%d",
+            embedding_ms,
+            qdrant_ms,
+            len(search_result.points),
         )
 
         results = []
@@ -74,17 +99,40 @@ class RAGPipeline:
         return results
 
     def hybrid_search(self, question):
+        start = time.perf_counter()
+
         semantic_results = self.semantic_search(
             question
         )
 
-        return self.hybrid.search(
+        semantic_ms = (
+            time.perf_counter() - start
+        ) * 1000
+
+        start = time.perf_counter()
+
+        results = self.hybrid.search(
             question,
             semantic_results,
             top_k=TOP_RETRIEVAL,
         )
 
+        hybrid_ms = (
+            time.perf_counter() - start
+        ) * 1000
+
+        logger.info(
+            "semantic_search=%.2fms | hybrid_search=%.2fms | results=%d",
+            semantic_ms,
+            hybrid_ms,
+            len(results),
+        )
+
+        return results
+
     def rerank(self, question, results):
+        start = time.perf_counter()
+
         documents = [
             result["text"]
             for result in results
@@ -103,6 +151,10 @@ class RAGPipeline:
 
         reranked = response.json()["scores"]
 
+        reranker_ms = (
+            time.perf_counter() - start
+        ) * 1000
+
         final_results = []
 
         for item in reranked[:TOP_RERANKED]:
@@ -118,6 +170,13 @@ class RAGPipeline:
                         }
                     )
                     break
+
+        logger.info(
+            "reranker=%.2fms | input=%d | output=%d",
+            reranker_ms,
+            len(results),
+            len(final_results),
+        )
 
         return final_results
 
@@ -165,10 +224,30 @@ Answer the question clearly and concisely.
             )
         ]
 
+        start = time.perf_counter()
+
         response = self.client.chat.completions.create(
             model=self.llm_model,
             messages=messages,
+            timeout=60,
         )
+
+        llm_ms = (
+            time.perf_counter() - start
+        ) * 1000
+
+        logger.info(
+            "llm=%.2fms",
+            llm_ms,
+        )
+
+        if response.usage:
+            logger.info(
+                "llm_tokens | input=%d | output=%d | total=%d",
+                response.usage.prompt_tokens,
+                response.usage.completion_tokens,
+                response.usage.total_tokens,
+            )
 
         answer = response.choices[0].message.content
 
@@ -180,6 +259,16 @@ Answer the question clearly and concisely.
         return answer
 
     def ask(self, question):
+        request_id = str(uuid.uuid4())
+
+        request_start = time.perf_counter()
+
+        logger.info(
+            "request_started | id=%s | question=%s",
+            request_id,
+            question,
+        )
+
         hybrid_results = self.hybrid_search(
             question
         )
@@ -194,7 +283,19 @@ Answer the question clearly and concisely.
             reranked_results,
         )
 
+        total_ms = (
+            time.perf_counter() - request_start
+        ) * 1000
+
+        logger.info(
+            "request_finished | id=%s | total=%.2fms | sources=%d",
+            request_id,
+            total_ms,
+            len(reranked_results),
+        )
+
         return {
+            "request_id": request_id,
             "question": question,
             "answer": answer,
             "sources": reranked_results,

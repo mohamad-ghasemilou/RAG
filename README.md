@@ -18,19 +18,17 @@ new tab: uv run src/main.py
 -------------------
 Question
    ↓
-Embedding
+Query parsing
    ↓
-Qdrant → 20 candidates
-   ↓
-BGE Reranker → 5 best chunks
-   ↓
-Context + source metadata
-   ↓
-OpenRouter LLM
-   ↓
-Answer
-   ↓
-Sources
+Semantic search ──┐
+                  ├─→ RRF → Reranker → Top 5
+BM25 ─────────────┘                         ↓
+                                           ↓
+                                      Prompt builder
+                                           ↓
+                                          LLM
+                                           ↓
+                                   Answer + citations
 ------------------
 YOU ARE HERE
      ↓
