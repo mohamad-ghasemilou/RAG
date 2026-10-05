@@ -56,10 +56,7 @@ class RAGPipeline:
     def semantic_search(self, question):
         start = time.perf_counter()
 
-        query_vector = self.embedding_model.encode(
-            question,
-            normalize_embeddings=True,
-        ).tolist()
+        query_vector = self.embedding_model.encode(question,normalize_embeddings=True,).tolist()
 
         embedding_ms = (
             time.perf_counter() - start

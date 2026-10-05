@@ -1,63 +1,93 @@
-from rag_pipeline import RAGPipeline
+import os
+
+from dotenv import load_dotenv
+from openai import OpenAI
+from openai.types.chat import (
+    ChatCompletionSystemMessageParam,
+    ChatCompletionUserMessageParam,
+)
+
+from retrieve import retrieve
 
 
-MODEL = "openrouter/free"
+load_dotenv()
+
+client = OpenAI(
+    base_url="https://openrouter.ai/api/v1",
+    api_key=os.environ["OPENROUTER_API_KEY"],
+)
+
+
+def answer_question(question: str) -> str:
+    results = retrieve(question)
+
+    context = "\n\n".join(
+        f"""
+Category: {result["category"]}
+
+Question: {result["question"]}
+
+Answer: {result["answer"]}
+""".strip()
+        for result in results
+    )
+
+    messages: list[
+        ChatCompletionSystemMessageParam
+        | ChatCompletionUserMessageParam
+    ] = [
+        {
+            "role": "system",
+            "content": """
+You are a helpful assistant.
+
+Answer the user's question using ONLY the provided context.
+
+If the answer cannot be found in the context, say:
+"اطلاعات کافی برای پاسخ به این سوال پیدا نشد."
+
+Do not invent information.
+""".strip(),
+        },
+        {
+            "role": "user",
+            "content": f"""
+CONTEXT:
+
+{context}
+
+QUESTION:
+
+{question}
+""".strip(),
+        },
+    ]
+
+    response = client.chat.completions.create(
+        model="openrouter/free",
+        messages=messages,
+    )
+
+    return response.choices[0].message.content or ""
 
 
 def main():
-    question = input("Question: ")
+    print("FAQ RAG")
+    print("Type 'exit' to quit.")
 
-    print()
-    print("Loading RAG pipeline...")
+    while True:
+        question = input("\nQuestion: ").strip()
 
-    rag = RAGPipeline(
-        llm_model=MODEL
-    )
+        if question.lower() == "exit":
+            break
 
-    print("Retrieving and reranking...")
+        if not question:
+            continue
 
-    stream = rag.ask_stream(question)
+        answer = answer_question(question)
 
-    sources = None
-
-    print()
-    print("=" * 80)
-    print("ANSWER")
-    print("=" * 80)
-    print()
-
-    for event in stream:
-        if event["type"] == "sources":
-            sources = event["sources"]
-
-        elif event["type"] == "token":
-            print(
-                event["content"],
-                end="",
-                flush=True,
-            )
-
-    print()
-
-    print()
-    print("=" * 80)
-    print("SOURCES")
-    print("=" * 80)
-
-    if sources:
-        for index, source in enumerate(
-            sources,
-            start=1,
-        ):
-            print()
-            print(f"{index}. {source['source']}")
-            print(
-                f"   Chunk: {source['chunk_index']}"
-            )
-            print(
-                f"   Reranker score: "
-                f"{source['reranker_score']}"
-            )
+        print("\nAnswer:")
+        print(answer)
 
 
 if __name__ == "__main__":
