@@ -1,6 +1,5 @@
 import os
 
-from dotenv import load_dotenv
 from openai import OpenAI
 from openai.types.chat import (
     ChatCompletionSystemMessageParam,
@@ -10,16 +9,17 @@ from openai.types.chat import (
 from retrieve import retrieve
 
 
-load_dotenv()
-
 client = OpenAI(
-    base_url="https://openrouter.ai/api/v1",
-    api_key=os.environ["OPENROUTER_API_KEY"],
+    base_url="http://localhost:11434/v1",
+    api_key="ollama",
 )
 
 
 def answer_question(question: str) -> str:
     results = retrieve(question)
+
+    if not results:
+        return "اطلاعات کافی برای پاسخ به این سوال پیدا نشد."
 
     context = "\n\n".join(
         f"""
@@ -39,7 +39,7 @@ Answer: {result["answer"]}
         {
             "role": "system",
             "content": """
-You are a helpful assistant.
+You are a helpful FAQ assistant.
 
 Answer the user's question using ONLY the provided context.
 
@@ -64,7 +64,7 @@ QUESTION:
     ]
 
     response = client.chat.completions.create(
-        model="openrouter/free",
+        model="qwen3:4b",
         messages=messages,
     )
 
@@ -72,7 +72,7 @@ QUESTION:
 
 
 def main():
-    print("FAQ RAG")
+    print("FAQ RAG (Ollama + Qwen3:4B)")
     print("Type 'exit' to quit.")
 
     while True:
