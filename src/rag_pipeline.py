@@ -1,15 +1,15 @@
 import os
 import time
 import uuid
-from llama_index.llms.openai_like import OpenAILike
+
 from dotenv import load_dotenv
-from langfuse import get_client
 from pathlib import Path
-from llama_index.core import Settings, SimpleDirectoryReader, VectorStoreIndex
-
-from llama_index.embeddings.huggingface import HuggingFaceEmbedding
 from logger import logger
+from langfuse import get_client
 
+from llama_index.llms.openai_like import OpenAILike
+from llama_index.core import Settings, SimpleDirectoryReader, VectorStoreIndex
+from llama_index.embeddings.huggingface import HuggingFaceEmbedding
 
 load_dotenv()
 

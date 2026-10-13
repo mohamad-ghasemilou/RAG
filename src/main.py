@@ -1,8 +1,6 @@
 from rag_pipeline import RAGPipeline
 
-
 MODEL = "openrouter/free"
-
 
 def main():
     question = input("Question: ").strip()
@@ -11,7 +9,6 @@ def main():
         print("Please enter a question.")
         return
 
-    print()
     print("Loading RAG pipeline...")
 
     rag = RAGPipeline()
@@ -20,11 +17,9 @@ def main():
 
     sources = []
 
-    print()
     print("=" * 80)
     print("ANSWER")
     print("=" * 80)
-    print()
 
     for event in rag.ask_stream(question):
         if event["type"] == "sources":
@@ -33,14 +28,11 @@ def main():
         elif event["type"] == "token":
             print(event["content"], end="", flush=True)
 
-    print()
-    print()
     print("=" * 80)
     print("SOURCES")
     print("=" * 80)
 
     for index, source in enumerate(sources, start=1):
-        print()
         print(f"{index}. {source['source']}")
         print(f"   Chunk: {source['chunk_index']}")
 
