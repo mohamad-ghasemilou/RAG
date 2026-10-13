@@ -11,7 +11,6 @@ MODEL_NAME = "BAAI/bge-small-en-v1.5"
 RETRIEVAL_TOP_K = 20
 FINAL_TOP_K = 5
 
-
 def main():
     client = QdrantClient(url=QDRANT_URL)
     model = SentenceTransformer(MODEL_NAME)

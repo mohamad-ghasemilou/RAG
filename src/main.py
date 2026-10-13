@@ -5,20 +5,20 @@ MODEL = "openrouter/free"
 
 
 def main():
-    question = input("Question: ")
+    question = input("Question: ").strip()
+
+    if not question:
+        print("Please enter a question.")
+        return
 
     print()
     print("Loading RAG pipeline...")
 
-    rag = RAGPipeline(
-        llm_model=MODEL
-    )
+    rag = RAGPipeline()
 
-    print("Retrieving and reranking...")
+    print("Retrieving documents and generating answer...")
 
-    stream = rag.ask_stream(question)
-
-    sources = None
+    sources = []
 
     print()
     print("=" * 80)
@@ -26,38 +26,26 @@ def main():
     print("=" * 80)
     print()
 
-    for event in stream:
+    for event in rag.ask_stream(question):
         if event["type"] == "sources":
             sources = event["sources"]
 
         elif event["type"] == "token":
-            print(
-                event["content"],
-                end="",
-                flush=True,
-            )
+            print(event["content"], end="", flush=True)
 
     print()
-
     print()
     print("=" * 80)
     print("SOURCES")
     print("=" * 80)
 
-    if sources:
-        for index, source in enumerate(
-            sources,
-            start=1,
-        ):
-            print()
-            print(f"{index}. {source['source']}")
-            print(
-                f"   Chunk: {source['chunk_index']}"
-            )
-            print(
-                f"   Reranker score: "
-                f"{source['reranker_score']}"
-            )
+    for index, source in enumerate(sources, start=1):
+        print()
+        print(f"{index}. {source['source']}")
+        print(f"   Chunk: {source['chunk_index']}")
+
+        if source["score"] is not None:
+            print(f"   Similarity score: {source['score']:.4f}")
 
 
 if __name__ == "__main__":

@@ -5,12 +5,12 @@ DATA_DIR = Path("data/documents")
 
 
 def load_documents():
-    documents = []
+    _documents = []
 
     for file_path in DATA_DIR.glob("*.txt"):
         text = file_path.read_text(encoding="utf-8")
 
-        documents.append(
+        _documents.append(
             {
                 "text": text,
                 "metadata": {
@@ -19,7 +19,7 @@ def load_documents():
             }
         )
 
-    return documents
+    return _documents
 
 
 if __name__ == "__main__":
