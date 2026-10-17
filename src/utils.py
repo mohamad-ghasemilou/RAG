@@ -11,7 +11,7 @@ from llama_index.vector_stores.qdrant import QdrantVectorStore
 QDRANT_URL = "http://localhost:6333"
 COLLECTION_NAME = os.getenv(
     "QDRANT_COLLECTION_NAME",
-    "sentence_windows_test",
+    "sentence_windows_full",
 )
 WINDOW_SIZE = 3
 TOP_K = 3
