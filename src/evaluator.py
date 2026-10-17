@@ -1,45 +1,45 @@
-import csv
 import os
+import csv
 import time
 from pathlib import Path
 
 from dotenv import load_dotenv
-from trulens.feedback import GroundTruthAgreement
-from trulens.providers.openai import OpenAI as TruLensOpenAI
+from trulens.providers.litellm import LiteLLM
+from trulens.providers.litellm import provider as litellm_provider
 
-from rag_pipeline import RAGPipeline
 from logger import logger
+from rag_pipeline import RAGPipeline
 
-load_dotenv()
+_original_litellm_completion = litellm_provider.completion
+
+
+def _ollama_completion(*args, **kwargs):
+    # qwen3.5 thinking models return empty `content` when TruLens asks for
+    # structured JSON, so disable thinking and score from plain text.
+    kwargs.setdefault("think", False)
+    kwargs.pop("response_format", None)
+    return _original_litellm_completion(*args, **kwargs)
+
+
+litellm_provider.completion = _ollama_completion
+
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+load_dotenv(PROJECT_ROOT / ".env")
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 RESULTS_FILE = PROJECT_ROOT / "data" / "evaluation_results.csv"
 
-# Replace these examples with questions and verified answers
-#
-# based on your actual documents.
+OLLAMA_BASE_URL = "http://localhost:11434"
 
 TEST_CASES = [
-    {
-        "query": "Who is Captain Ahab?",
-        "expected_response": (
-            "Captain Ahab is the captain of the Pequod "
-            "in Herman Melville's Moby-Dick."
-        ),
-    },
-    {
-        "query": "What is the Pequod?",
-        "expected_response": (
-            "The Pequod is the whaling ship commanded by Captain Ahab."
-        ),
-    },
+    "name a Captain",
 ]
 
 EVALUATION_MODEL = os.getenv(
     "TRULENS_EVAL_MODEL",
-    "openrouter/free",
+    "ollama/qwen3.5:0.8b-mlx",
 )
-
 
 def generate_answer(rag, question):
     answer_parts = []
@@ -54,35 +54,61 @@ def generate_answer(rag, question):
     return "".join(answer_parts), sources
 
 
-def main():
-    if not os.getenv("OPENROUTER_API_KEY"):
-        raise ValueError("OPENROUTER_API_KEY is missing from .env")
+def evaluate_metric(metric, *args):
+    """Return a score and explanation, preserving individual failures."""
+    try:
+        result = metric(*args)
 
+        if isinstance(result, tuple):
+            score = result[0]
+            reason = result[1] if len(result) > 1 else ""
+        else:
+            score = result
+            reason = ""
+
+        if score is None:
+            raise ValueError("Evaluator returned no score")
+
+        return float(score), str(reason), ""
+
+    except Exception as exc:
+        logger.exception("RAG Triad metric failed")
+        raise
+
+
+def main():
     if not TEST_CASES:
         raise ValueError("TEST_CASES must not be empty")
 
-    # TruLens uses an LLM judge to compare generated answers
-    # against the verified expected answers.
-    evaluator_provider = TruLensOpenAI(
-        model_engine=EVALUATION_MODEL,
-        api_key=os.environ["OPENROUTER_API_KEY"],
-        base_url="https://openrouter.ai/api/v1",
+    # All three metrics use the local Ollama model.
+    model_engine = EVALUATION_MODEL
+    if not model_engine.startswith("ollama/"):
+        model_engine = f"ollama/{model_engine}"
+
+    provider = LiteLLM(
+        model_engine=model_engine,
+        api_base=OLLAMA_BASE_URL,
     )
 
-    ground_truth_evaluator = GroundTruthAgreement(
-        TEST_CASES,
-        provider=evaluator_provider,
-    )
+    metrics = {
+        "context_relevance": (
+            provider.context_relevance
+        ),
+        "groundedness": (
+            provider.groundedness_measure_with_cot_reasons
+        ),
+        "answer_relevance": (
+            provider.relevance
+        ),
+    }
 
-    # Build the RAG index once for the entire evaluation run.
     rag = RAGPipeline()
     results = []
 
     try:
-        for number, test_case in enumerate(TEST_CASES, start=1):
-            question = test_case["query"]
-            expected = test_case["expected_response"]
-
+        for number, question in enumerate(
+            TEST_CASES, start=1
+        ):
             logger.info(
                 "Evaluation started | case=%d/%d | question=%s",
                 number,
@@ -92,85 +118,132 @@ def main():
 
             started_at = time.perf_counter()
 
+            row = {
+                "question": question,
+                "answer": "",
+                "source_files": "",
+                "context_relevance": "",
+                "context_relevance_reason": "",
+                "groundedness": "",
+                "groundedness_reason": "",
+                "answer_relevance": "",
+                "answer_relevance_reason": "",
+                "generation_latency_ms": "",
+                "evaluation_latency_ms": "",
+                "error": "",
+            }
+
             try:
-                answer, sources = generate_answer(rag, question)
+                generation_started = time.perf_counter()
 
-                if not answer.strip():
-                    raise ValueError("RAG returned an empty answer")
-
-                # Evaluate semantic agreement with the expected answer.
-                evaluation = ground_truth_evaluator.agreement_measure(
-                    prompt=question,
-                    response=answer,
+                answer, sources = generate_answer(
+                    rag, question
                 )
 
-                if isinstance(evaluation, tuple):
-                    score = evaluation[0]
-                    reason = (
-                        evaluation[1]
-                        if len(evaluation) > 1
-                        else ""
+                generation_ms = (
+                    time.perf_counter() - generation_started
+                ) * 1000
+
+                if not answer.strip():
+                    raise ValueError(
+                        "RAG returned an empty answer"
                     )
-                else:
-                    score = evaluation
-                    reason = ""
 
-                elapsed_ms = (
-                                     time.perf_counter() - started_at
-                             ) * 1000
+                # Evaluate the actual retrieved context, not
+                # the whole document collection.
+                context = "\n\n".join(
+                    source["text"]
+                    for source in sources
+                    if source.get("text")
+                )
 
-                result = {
-                    "question": question,
-                    "expected_answer": expected,
-                    "actual_answer": answer,
-                    "agreement_score": score,
-                    "evaluation_reason": reason,
-                    "source_files": "; ".join(
-                        sorted({
-                            str(source["source"])
-                            for source in sources
-                        })
-                    ),
-                    "latency_ms": round(elapsed_ms, 2),
-                    "error": "",
-                }
+                row["answer"] = answer
+                row["source_files"] = "; ".join(
+                    sorted({
+                        str(source["source"])
+                        for source in sources
+                    })
+                )
+                row["generation_latency_ms"] = round(
+                    generation_ms, 2
+                )
+
+                if not context.strip():
+                    raise ValueError(
+                        "RAG returned no source context"
+                    )
+
+                evaluation_started = time.perf_counter()
+
+                # 1. Question vs. retrieved context
+                score, reason, error = evaluate_metric(
+                    metrics["context_relevance"],
+                    question,
+                    context,
+                )
+                row["context_relevance"] = score
+                row["context_relevance_reason"] = reason
+
+                # 2. Retrieved context vs. generated answer
+                score, reason, error2 = evaluate_metric(
+                    metrics["groundedness"],
+                    context,
+                    answer,
+                )
+                row["groundedness"] = score
+                row["groundedness_reason"] = reason
+
+                # 3. Question vs. generated answer
+                score, reason, error3 = evaluate_metric(
+                    metrics["answer_relevance"],
+                    question,
+                    answer,
+                )
+                row["answer_relevance"] = score
+                row["answer_relevance_reason"] = reason
+
+                row["evaluation_latency_ms"] = round(
+                    (
+                        time.perf_counter()
+                        - evaluation_started
+                    ) * 1000,
+                    2,
+                )
+
+                errors = [
+                    error for error in (error, error2, error3)
+                    if error
+                ]
+                row["error"] = "; ".join(errors)
 
                 logger.info(
-                    "Evaluation finished | case=%d | score=%s | latency=%.2fms",
+                    "Evaluation finished | case=%d "
+                    "| context=%s | groundedness=%s "
+                    "| answer=%s",
                     number,
-                    score,
-                    elapsed_ms,
+                    row["context_relevance"],
+                    row["groundedness"],
+                    row["answer_relevance"],
                 )
 
             except Exception as exc:
                 logger.exception(
-                    "Evaluation failed | case=%d",
+                    "Evaluation case failed | case=%d",
                     number,
                 )
+                row["error"] = str(exc)
 
-                result = {
-                    "question": question,
-                    "expected_answer": expected,
-                    "actual_answer": "",
-                    "agreement_score": "",
-                    "evaluation_reason": "",
-                    "source_files": "",
-                    "latency_ms": "",
-                    "error": str(exc),
-                }
-
-            results.append(result)
+            results.append(row)
 
     finally:
-        # The RAG pipeline owns this Langfuse client.
         rag.langfuse.flush()
 
-    RESULTS_FILE.parent.mkdir(parents=True, exist_ok=True)
+    RESULTS_FILE.parent.mkdir(
+        parents=True, exist_ok=True
+    )
 
     with RESULTS_FILE.open(
-            "w",
-            newline="",
-            encoding="utf-8",
+        "w", newline="", encoding="utf-8"
     ) as file:
         writer = csv.DictWriter(
             file,
@@ -179,22 +252,27 @@ def main():
         writer.writeheader()
         writer.writerows(results)
 
-    successful = [
-        row for row in results if not row["error"]
-    ]
+    print(f"\nResults saved to: {RESULTS_FILE}")
+    print(f"Evaluation model: {EVALUATION_MODEL}")
 
-    print(f"\nEvaluation completed: {len(successful)}/{len(results)}")
-    print(f"Results saved to: {RESULTS_FILE}")
-
-    if successful:
+    for metric_name in (
+        "context_relevance",
+        "groundedness",
+        "answer_relevance",
+    ):
         scores = [
-            float(row["agreement_score"])
-            for row in successful
-            if row["agreement_score"] != ""
+            float(row[metric_name])
+            for row in results
+            if row[metric_name] != ""
         ]
 
         if scores:
-            print(f"Mean agreement score: {sum(scores) / len(scores):.3f}")
+            print(
+                f"Mean {metric_name}: "
+                f"{sum(scores) / len(scores):.3f} "
+                f"({len(scores)}/{len(results)} scored)"
+            )
+
 
 if __name__ == "__main__":
     main()
