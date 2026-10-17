@@ -26,7 +26,5 @@ def main():
         elif event["type"] == "token":
             print(event["content"], end="", flush=True)
 
-    print("Finished")
-
 if __name__ == "__main__":
     main()

@@ -1,3 +1,4 @@
+
 import os
 import time
 import uuid
@@ -13,25 +14,29 @@ from logger import logger
 from utils import (
     build_sentence_window_index,
     get_sentence_window_query_engine,
+    build_automerging_index,
+    get_automerging_query_engine,
 )
+
 
 load_dotenv()
 
 EMBEDDING_MODEL = "BAAI/bge-small-en-v1.5"
 LLM_MODEL = "qwen3.5:0.8b-mlx"
-TOP_K = 3
+
+RETRIEVAL_MODE = os.getenv(
+    "RAG_RETRIEVAL",
+    "auto_merging_full",
+).strip().lower()
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DOCUMENTS_DIR = PROJECT_ROOT / "data" / "documents"
-INDEX_DIR = PROJECT_ROOT / "sentence_index"
+
+SENTENCE_INDEX_DIR = PROJECT_ROOT / "sentence_index"
+AUTO_MERGING_INDEX_DIR = PROJECT_ROOT / "auto_merging_index"
 
 
 def configure_models():
-    api_key = os.getenv("OPENROUTER_API_KEY")
-
-    if not api_key:
-        raise ValueError("OPENROUTER_API_KEY is missing from .env")
-
     embed_model = HuggingFaceEmbedding(
         model_name=EMBEDDING_MODEL,
     )
@@ -41,9 +46,8 @@ def configure_models():
         request_timeout=120.0,
         context_window=8192,
         thinking=False,
-        stream=False,
-
-        num_predictions=3,
+        streaming=True,
+        num_predict=512,
     )
 
     Settings.embed_model = embed_model
@@ -54,11 +58,21 @@ def configure_models():
 
 class RAGPipeline:
     def __init__(self):
+        if RETRIEVAL_MODE not in {
+            "sentence_window",
+            "auto_merging",
+        }:
+            raise ValueError(
+                "RAG_RETRIEVAL must be 'sentence_window' "
+                "or 'auto_merging'."
+            )
+
         self.langfuse = get_client()
         self.embed_model, self.llm = configure_models()
 
         logger.info(
-            "Initializing sentence-window RAG pipeline | model=%s",
+            "Initializing RAG pipeline | retrieval=%s | model=%s",
+            RETRIEVAL_MODE,
             LLM_MODEL,
         )
 
@@ -80,16 +94,37 @@ class RAGPipeline:
 
         logger.info("Documents loaded | count=%d", len(documents))
 
-        sentence_index = build_sentence_window_index(
-            documents,
-            llm=self.llm,
-            embed_model=self.embed_model,
-            save_dir=str(INDEX_DIR),
+        if RETRIEVAL_MODE == "sentence_window":
+            index = build_sentence_window_index(
+                documents,
+                llm=self.llm,
+                embed_model=self.embed_model,
+                save_dir=str(SENTENCE_INDEX_DIR),
+            )
+
+            self.query_engine = get_sentence_window_query_engine(
+                index
+            )
+
+        else:
+            index = build_automerging_index(
+                documents,
+                llm=self.llm,
+                embed_model=self.embed_model,
+                save_dir=str(AUTO_MERGING_INDEX_DIR),
+                chunk_sizes=[2048, 512, 128],
+            )
+
+            self.query_engine = get_automerging_query_engine(
+                index,
+                similarity_top_k=12,
+                merge_threshold=0.5,
+            )
+
+        logger.info(
+            "RAG pipeline initialized | retrieval=%s",
+            RETRIEVAL_MODE,
         )
-
-        self.query_engine = get_sentence_window_query_engine(sentence_index)
-
-        logger.info("Sentence-window RAG pipeline initialized")
 
     @staticmethod
     def _extract_sources(source_nodes) -> list[dict]:
@@ -105,10 +140,7 @@ class RAGPipeline:
                         "file_name",
                         metadata.get("source", "Unknown"),
                     ),
-                    "chunk_index": metadata.get(
-                        "chunk_index",
-                        rank,
-                    ),
+                    "chunk_index": metadata.get("chunk_index", rank),
                     "score": item.score,
                     "text": item.node.get_content(),
                 }
@@ -120,7 +152,7 @@ class RAGPipeline:
         question = question.strip()
 
         if not question:
-            raise ValueError("Question cannot be empty")
+            raise ValueError("Question cannot be empty.")
 
         request_id = str(uuid.uuid4())
         started_at = time.perf_counter()
@@ -141,12 +173,10 @@ class RAGPipeline:
                     "request_id": request_id,
                     "llm_model": LLM_MODEL,
                     "embedding_model": EMBEDDING_MODEL,
-                    "top_k": TOP_K,
+                    "retrieval": RETRIEVAL_MODE,
                     "streaming": True,
-                    "retrieval": "sentence-window",
                 },
             ) as trace:
-
                 try:
                     response = self.query_engine.query(question)
 
