@@ -1,7 +1,5 @@
 from rag_pipeline import RAGPipeline
 
-MODEL = "openrouter/free"
-
 def main():
     question = input("Question: ").strip()
 
