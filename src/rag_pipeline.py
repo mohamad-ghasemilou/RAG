@@ -7,7 +7,7 @@ from dotenv import load_dotenv
 from langfuse import get_client
 from llama_index.core import Settings, SimpleDirectoryReader
 from llama_index.embeddings.huggingface import HuggingFaceEmbedding
-from llama_index.llms.openai_like import OpenAILike
+from llama_index.llms.ollama import Ollama
 
 from logger import logger
 from utils import (
@@ -18,7 +18,7 @@ from utils import (
 load_dotenv()
 
 EMBEDDING_MODEL = "BAAI/bge-small-en-v1.5"
-LLM_MODEL = "openrouter/free"
+LLM_MODEL = "qwen3.5:0.8b-mlx"
 TOP_K = 3
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -36,13 +36,14 @@ def configure_models():
         model_name=EMBEDDING_MODEL,
     )
 
-    llm = OpenAILike(
+    llm = Ollama(
         model=LLM_MODEL,
-        api_base="https://openrouter.ai/api/v1",
-        api_key=api_key,
+        request_timeout=120.0,
         context_window=8192,
-        is_chat_model=True,
-        is_function_calling_model=False,
+        thinking=False,
+        stream=False,
+
+        num_predictions=3,
     )
 
     Settings.embed_model = embed_model

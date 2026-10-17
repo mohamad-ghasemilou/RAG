@@ -26,17 +26,7 @@ def main():
         elif event["type"] == "token":
             print(event["content"], end="", flush=True)
 
-    print("=" * 80)
-    print("SOURCES")
-    print("=" * 80)
-
-    for index, source in enumerate(sources, start=1):
-        print(f"{index}. {source['source']}")
-        print(f"   Chunk: {source['chunk_index']}")
-
-        if source["score"] is not None:
-            print(f"   Similarity score: {source['score']:.4f}")
-
+    print("Finished")
 
 if __name__ == "__main__":
     main()
