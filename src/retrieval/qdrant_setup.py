@@ -9,6 +9,7 @@ VECTOR_SIZE = 384
 def main():
     client = QdrantClient(url=QDRANT_URL)
 
+
     client.create_collection(
         collection_name=COLLECTION_NAME,
         vectors_config=VectorParams(
