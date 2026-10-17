@@ -80,7 +80,7 @@ def main():
     if not TEST_CASES:
         raise ValueError("TEST_CASES must not be empty")
 
-    # All three metrics use the local Ollama model.
+    # All metrics use the local Ollama model.
     model_engine = EVALUATION_MODEL
     if not model_engine.startswith("ollama/"):
         model_engine = f"ollama/{model_engine}"
@@ -90,6 +90,35 @@ def main():
         api_base=OLLAMA_BASE_URL,
     )
 
+    def faithfulness(context, statement):
+        """Score whether answer claims are supported by retrieved context."""
+        system_prompt = (
+            "You are a FAITHFULNESS grader. Measure whether the ANSWER "
+            "is factually consistent with the SOURCE. Identify claims "
+            "in the ANSWER and check if each can be inferred from the "
+            "SOURCE. Do not use outside knowledge.\n\n"
+            "Score 0 if none of the claims are supported.\n"
+            "Score 1 if a few claims are supported.\n"
+            "Score 2 if most claims are supported.\n"
+            "Score 3 if every claim is supported by the SOURCE.\n"
+            "Unsupported or contradictory claims must lower the score. "
+            "Abstentions with no extra claims score 3.\n\n"
+            "Output only a single-line JSON object with exactly these "
+            'keys: "criteria" (rationale), "supporting_evidence" '
+            '(SOURCE sentences or NOTHING FOUND), "score" (0, 1, 2, or 3).'
+        )
+        user_prompt = (
+            f"SOURCE: {context}\n\n"
+            f"ANSWER: {statement}\n\n"
+            "FAITHFULNESS:"
+        )
+        return provider.generate_score_and_reasons(
+            system_prompt,
+            user_prompt,
+            min_score_val=0,
+            max_score_val=3,
+        )
+
     metrics = {
         "context_relevance": (
             provider.context_relevance
@@ -97,6 +126,7 @@ def main():
         "groundedness": (
             provider.groundedness_measure_with_cot_reasons
         ),
+        "faithfulness": faithfulness,
         "answer_relevance": (
             provider.relevance
         ),
@@ -126,6 +156,8 @@ def main():
                 "context_relevance_reason": "",
                 "groundedness": "",
                 "groundedness_reason": "",
+                "faithfulness": "",
+                "faithfulness_reason": "",
                 "answer_relevance": "",
                 "answer_relevance_reason": "",
                 "generation_latency_ms": "",
@@ -193,8 +225,17 @@ def main():
                 row["groundedness"] = score
                 row["groundedness_reason"] = reason
 
-                # 3. Question vs. generated answer
+                # 3. Claims in the answer vs. retrieved context
                 score, reason, error3 = evaluate_metric(
+                    metrics["faithfulness"],
+                    context,
+                    answer,
+                )
+                row["faithfulness"] = score
+                row["faithfulness_reason"] = reason
+
+                # 4. Question vs. generated answer
+                score, reason, error4 = evaluate_metric(
                     metrics["answer_relevance"],
                     question,
                     answer,
@@ -211,7 +252,8 @@ def main():
                 )
 
                 errors = [
-                    error for error in (error, error2, error3)
+                    error
+                    for error in (error, error2, error3, error4)
                     if error
                 ]
                 row["error"] = "; ".join(errors)
@@ -219,10 +261,11 @@ def main():
                 logger.info(
                     "Evaluation finished | case=%d "
                     "| context=%s | groundedness=%s "
-                    "| answer=%s",
+                    "| faithfulness=%s | answer=%s",
                     number,
                     row["context_relevance"],
                     row["groundedness"],
+                    row["faithfulness"],
                     row["answer_relevance"],
                 )
 
@@ -258,6 +301,7 @@ def main():
     for metric_name in (
         "context_relevance",
         "groundedness",
+        "faithfulness",
         "answer_relevance",
     ):
         scores = [
