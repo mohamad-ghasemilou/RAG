@@ -19,6 +19,7 @@ __pycache__/
 # Generated RAG data
 data/documents/
 data/embeddings/
+auto_merging_index/
 
 # Local vector database
 qdrant_data/

@@ -26,7 +26,7 @@ LLM_MODEL = "qwen3.5:0.8b-mlx"
 
 RETRIEVAL_MODE = os.getenv(
     "RAG_RETRIEVAL",
-    "auto_merging_full",
+    "auto_merging",
 ).strip().lower()
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent

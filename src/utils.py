@@ -2,6 +2,7 @@
 import os
 from pathlib import Path
 
+from dotenv import load_dotenv
 from qdrant_client import QdrantClient
 
 from llama_index.core import (
@@ -20,6 +21,8 @@ from llama_index.core.query_engine import RetrieverQueryEngine
 from llama_index.core.retrievers import AutoMergingRetriever
 from llama_index.vector_stores.qdrant import QdrantVectorStore
 
+
+load_dotenv()
 
 QDRANT_URL = os.getenv("QDRANT_URL", "http://localhost:6333")
 
@@ -129,6 +132,7 @@ def get_sentence_window_query_engine(index):
     )
 
 
+
 def build_automerging_index(
     documents,
     llm,
@@ -143,44 +147,38 @@ def build_automerging_index(
         raise ValueError("No documents provided for indexing.")
 
     save_path = Path(save_dir)
+    save_path.mkdir(parents=True, exist_ok=True)
+
     client = _get_qdrant()
 
-    vector_store = QdrantVectorStore(
-        client=client,
-        collection_name=AUTO_MERGING_COLLECTION,
-    )
-
-    collection_exists = client.collection_exists(
-        AUTO_MERGING_COLLECTION
-    )
-
-    if collection_exists:
+    if client.collection_exists(AUTO_MERGING_COLLECTION):
         info = client.get_collection(AUTO_MERGING_COLLECTION)
 
         if info.points_count and info.points_count > 0:
-            if not save_path.is_dir():
+            if not all(
+                (save_path / name).is_file()
+                for name in ("docstore.json", "index_store.json")
+            ):
                 raise FileNotFoundError(
-                    "Auto-Merging vectors exist in Qdrant, but the "
-                    f"local docstore is missing: {save_path}. "
-                    "Restore the docstore or rebuild the collection."
+                    f"Collection '{AUTO_MERGING_COLLECTION}' contains vectors, "
+                    f"but its parent document store is missing from {save_path}. "
+                    "Restore the saved index or set AUTO_MERGING_COLLECTION_NAME "
+                    "to a fresh collection name to rebuild without deleting existing vectors."
                 )
 
-            print(
-                f"Loading Auto-Merging collection: "
-                f"{AUTO_MERGING_COLLECTION} ({info.points_count} points)"
+            vector_store = QdrantVectorStore(
+                client=client,
+                collection_name=AUTO_MERGING_COLLECTION,
             )
-
             storage_context = StorageContext.from_defaults(
                 persist_dir=str(save_path),
                 vector_store=vector_store,
             )
-
-            index = load_index_from_storage(
+            print(f"Loading Auto-Merging collection: {AUTO_MERGING_COLLECTION}")
+            return load_index_from_storage(
                 storage_context,
                 embed_model=embed_model,
             )
-
-            return index
 
     chunk_sizes = chunk_sizes or [2048, 512, 128]
 
@@ -200,11 +198,15 @@ def build_automerging_index(
         f"including {len(leaf_nodes)} leaf nodes."
     )
 
+    vector_store = QdrantVectorStore(
+        client=client,
+        collection_name=AUTO_MERGING_COLLECTION,
+    )
+
     storage_context = StorageContext.from_defaults(
         vector_store=vector_store,
     )
 
-    # Keep parents and children in the docstore.
     storage_context.docstore.add_documents(nodes)
 
     index = VectorStoreIndex(
@@ -214,8 +216,6 @@ def build_automerging_index(
         show_progress=True,
     )
 
-    # Persists the docstore and index metadata locally.
-    # Qdrant itself persists the vectors.
     index.storage_context.persist(
         persist_dir=str(save_path),
     )
@@ -226,6 +226,7 @@ def build_automerging_index(
     )
 
     return index
+
 
 
 def get_automerging_query_engine(
