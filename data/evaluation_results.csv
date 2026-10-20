@@ -1,2 +1,270 @@
-question,answer,source_files,context_relevance,context_relevance_reason,groundedness,groundedness_reason,faithfulness,faithfulness_reason,answer_relevance,answer_relevance_reason,generation_latency_ms,evaluation_latency_ms,error
-name a Captain,Ahab,1184.txt; 2600.txt; 2701.txt,1.0,,0.0,{'reason': 'No non-trivial statements to evaluate'},1.0,"{'reason': ""Criteria: The source text explicitly identifies the character as 'Captain Ahab' in multiple instances (e.g., 'I have the honor of being a nephew of his', 'He is a man who never forgets anything. Speak to the captain when he makes his round, he will do anything for you.', 'And what dost thou want of Captain Ahab?'), and the answer provided ('Ahab') directly matches this identification.\nSupporting Evidence: I have the honor of being a nephew of his.\nHe is a man who never forgets anything. Speak to the captain when he makes his round, he will do anything for you.\nAnd what dost thou want of Captain Ahab?""}",1.0,,3858.82,8463.9,
+run_id,timestamp,config_name,database,retrieval_strategy,question,reference_answer,answer,source_files,source_count,retrieved_context,retrieval_scores,context_relevance,context_relevance_reason,groundedness,groundedness_reason,faithfulness,faithfulness_reason,factual_correctness,factual_correctness_reason,answer_relevance,answer_relevance_reason,generation_latency_ms,evaluation_latency_ms,total_latency_ms,llm_model,embedding_model,top_k,corpus_version,prompt_version,empty_answer,empty_context,evaluation_status,error
+b48fa781-0c8b-4325-9953-6d24dd8cf4b5,2026-10-20T03:28:20.454240+00:00,sentence_window_qdrant,Qdrant,sentence-window,name a Captain,Captain Scoresby.,Captain Peleg,1184.txt; 2701.txt,3,"CHAPTER 48.  The First Lowering.
+
+ The phantoms, for so they then seemed, were flitting on the other side
+of the deck, and, with a noiseless celerity, were casting loose the
+tackles and bands of the boat which swung there.  This boat had always
+been deemed one of the spare boats, though technically called the
+captain’s, on account of its hanging from the starboard quarter.  The
+figure that now stood by its bows was tall and swart, with one white
+tooth evilly protruding from its steel-like lips.  A rumpled Chinese
+jacket of black cotton funereally invested him, with wide black
+trowsers of the same dark stuff.  But strangely crowning this ebonness
+was a glistening white plaited turban, the living hair braided and
+coiled round and round upon his head. 
+
+He pointed out to him the bearings of
+the coast, explained to him the variations of the compass, and taught
+him to read in that vast book opened over our heads which they call
+heaven, and where God writes in azure with letters of diamonds.
+
+ And when Jacopo inquired of him, “What is the use of teaching all these
+things to a poor sailor like me?”  Edmond replied, “Who knows?  You may
+one day be the captain of a vessel.  Your fellow-countryman, Bonaparte,
+became emperor.”  We had forgotten to say that Jacopo was a Corsican.
+
+ Two months and a half elapsed in these trips, and Edmond had become as
+skilful a coaster as he had been a hardy seaman; he had formed an
+acquaintance with all the smugglers on the coast, and learned all the
+Masonic signs by which these half pirates recognize each other. 
+
+Have ye clapped eye on Captain Ahab?”
+
+ “Who is Captain Ahab, sir?”
+
+ “Aye, aye, I thought so.  Captain Ahab is the Captain of this ship.”
+
+ “I am mistaken then.  I thought I was speaking to the Captain himself.”
+
+ “Thou art speaking to Captain Peleg—that’s who ye are speaking to,
+young man. ","[0.7552825, 0.7324225, 0.73040724]",1.0,,0.0,{'reason': 'No non-trivial statements to evaluate'},0.3333333333333333,{'reason': 'Criteria: 1\nSupporting Evidence: 1'},0.6666666666666666,"{'reason': ""Criteria: Correctly identifies the actual Captain of the Avengers (Steve Rogers) despite using a historically incorrect name.\nSupporting Evidence: The reference answer correctly identifies Steve Rogers as the primary Captain, whereas the generated answer incorrectly claims 'Captain Peleg' is the correct figure.""}",1.0,,2157.33,12062.72,14220.2,qwen3.5:0.8b-mlx,BAAI/bge-small-en-v1.5,3,unspecified,unspecified,False,False,success,
+3f910a02-3fe7-4d9c-ab8d-cf5d253a05ef,2026-10-20T03:44:58.072836+00:00,auto_merging_qdrant,Qdrant,auto-merging,name a Captain,Captain Scoresby.,Captain Scoresby,1184.txt; 2600.txt; 2701.txt,12,"Now, the Captain D’Wolf here alluded to as commanding the ship in
+question, is a New Englander, who, after a long life of unusual
+adventures as a sea-captain, this day resides in the village of
+Dorchester near Boston. I have the honor of being a nephew of his. I
+have particularly questioned him concerning this passage in Langsdorff.
+He substantiates every word.
+
+“Aye, aye, ye are going in her, be ye? She sails to-day. The Captain
+came aboard last night.”
+
+“What Captain?—Ahab?”
+
+“Who but him indeed?”
+
+I was going to ask him some further questions concerning Ahab, when we
+heard a noise on deck.
+
+“Holloa! Starbuck’s astir,” said the rigger.
+
+What say you?”
+
+“I cannot believe such was the case. I was generally liked on board,
+and had the sailors possessed the right of selecting a captain
+themselves, I feel convinced their choice would have fallen on me.
+There was only one person among the crew who had any feeling of
+ill-will towards me. I had quarelled with him some time previously, and
+had even challenged him to fight me; but he refused.”
+
+“Now we are getting on. And what was this man’s name?”
+
+You may
+one day be the captain of a vessel. Your fellow-countryman, Bonaparte,
+became emperor.” We had forgotten to say that Jacopo was a Corsican.
+
+Two months and a half elapsed in these trips, and Edmond had become as
+skilful a coaster as he had been a hardy seaman; he had formed an
+acquaintance with all the smugglers on the coast, and learned all the
+Masonic signs by which these half pirates recognize each other.
+
+I mean Captain Scoresby. On the separate
+subject of the Greenland or right-whale, he is the best existing
+authority. But Scoresby knew nothing and says nothing of the great
+sperm whale, compared with which the Greenland whale is almost unworthy
+mentioning. And here be it said, that the Greenland whale is an usurper
+upon the throne of the seas. He is not even by any means the largest of
+the whales.
+
+And once for all, let me tell thee and assure thee, young
+man, it’s better to sail with a moody good captain than a laughing bad
+one. So good-bye to thee—and wrong not Captain Ahab, because he happens
+to have a wicked name. Besides, my boy, he has a wife—not three voyages
+wedded—a sweet, resigned girl.
+
+He is a man who never forgets anything. Speak to the captain
+when he makes his round, he will do anything for you.”
+
+(The captain of whom the corporal spoke often had long chats with Pierre
+and showed him all sorts of favors.)
+
+“‘You see, St. Thomas,’ he said to me the other day. ‘Monsieur Kiril is
+a man of education, who speaks French. He is a Russian seigneur who has
+had misfortunes, but he is a man.
+
+“Well, sir, I want to see what whaling is. I want to see the world.”
+
+“Want to see what whaling is, eh? Have ye clapped eye on Captain Ahab?”
+
+“Who is Captain Ahab, sir?”
+
+“Aye, aye, I thought so. Captain Ahab is the Captain of this ship.”
+
+“I am mistaken then. I thought I was speaking to the Captain himself.”
+
+Mounttop’s here (by the
+way, Captain—Mounttop; Mounttop—the captain);—as I was saying, I jumped
+into Mounttop’s boat, which, d’ye see, was gunwale and gunwale with
+mine, then; and snatching the first harpoon, let this old
+great-grandfather have it.
+
+that if the
+captain have a family, or any absorbing concernment of that sort, he
+does not trouble himself much about his ship in port, but leaves her to
+the owners till all is ready for sea. However, it is always as well to
+have a look at him before irrevocably committing yourself into his
+hands. Turning back I accosted Captain Peleg, inquiring where Captain
+Ahab was to be found.
+
+“And what dost thou want of Captain Ahab?
+
+“Now we are getting on. And what was this man’s name?”
+
+“Danglars.”
+
+“What rank did he hold on board?”
+
+“He was supercargo.”
+
+“And had you been captain, should you have retained him in his
+employment?”
+
+“Not if the choice had remained with me, for I had frequently observed
+inaccuracies in his accounts.”
+
+“Good again! Now then, tell me, was any person present during your last
+conversation with Captain Leclere?”
+
+and run along with ye to
+the lockers, and get something better. I hope I do no wrong, Mr.
+Starbuck. It is the captain’s orders—grog for the harpooneer on a
+whale.”
+
+“Enough,” replied Starbuck, “only don’t hit him again, but—”
+
+“Oh, I never hurt when I hit, except when I hit a whale or something of
+that sort; and this fellow’s a weazel.","[0.7490514, 0.74593735, 0.74368095, 0.7334293, 0.7285335, 0.72198004, 0.7178663, 0.71728, 0.716228, 0.71297944, 0.71254146, 0.7099854]",1.0,,0.0,{'reason': 'No non-trivial statements to evaluate'},0.3333333333333333,{'reason': 'Criteria: 1\nSupporting Evidence: 1'},0.3333333333333333,{'reason': 'Criteria: Factually correct\nSupporting Evidence: Captain Scoresby is a known historical figure from World War I.'},0.0,,1761.22,6053.58,7814.99,qwen3.5:0.8b-mlx,BAAI/bge-small-en-v1.5,3,unspecified,unspecified,False,False,success,
+2abf14af-2211-4f11-ade5-9b0156f5497d,2026-10-20T04:07:15.615695+00:00,graph_neo4j,Neo4j,graph,name a Captain,Captain Scoresby.,"Based on the text provided, there are two references to a captain whose name is requested in the context of the passage from *Langsdorff* regarding Ahab, though no specific full name is given for either character in that scene. The narrative refers to ""Captain Scoresby"" and mentions ""the Captain,"" implying another figure (likely Mounttop based on earlier interaction in the text), but it does not explicitly state his name here. Another instance involves a captain named ""Ahab."" However, if referring specifically to the individual whose name was queried by the narrator regarding the passage concerning Ahab from *Langsdorff*, the context provided does not include the full name of that specific Captain in this excerpt. If the question is asking for a name associated with the ship or other vessels described (such as Mounttop's boat), one might mention him, but without further instruction on which vessel or character to identify, I cannot provide the name.",1184.txt; 2600.txt; 2701.txt,12,"Now, the Captain D’Wolf here alluded to as commanding the ship in
+question, is a New Englander, who, after a long life of unusual
+adventures as a sea-captain, this day resides in the village of
+Dorchester near Boston. I have the honor of being a nephew of his. I
+have particularly questioned him concerning this passage in Langsdorff.
+He substantiates every word.
+
+“Aye, aye, ye are going in her, be ye? She sails to-day. The Captain
+came aboard last night.”
+
+“What Captain?—Ahab?”
+
+“Who but him indeed?”
+
+I was going to ask him some further questions concerning Ahab, when we
+heard a noise on deck.
+
+“Holloa! Starbuck’s astir,” said the rigger.
+
+What say you?”
+
+“I cannot believe such was the case. I was generally liked on board,
+and had the sailors possessed the right of selecting a captain
+themselves, I feel convinced their choice would have fallen on me.
+There was only one person among the crew who had any feeling of
+ill-will towards me. I had quarelled with him some time previously, and
+had even challenged him to fight me; but he refused.”
+
+“Now we are getting on. And what was this man’s name?”
+
+You may
+one day be the captain of a vessel. Your fellow-countryman, Bonaparte,
+became emperor.” We had forgotten to say that Jacopo was a Corsican.
+
+Two months and a half elapsed in these trips, and Edmond had become as
+skilful a coaster as he had been a hardy seaman; he had formed an
+acquaintance with all the smugglers on the coast, and learned all the
+Masonic signs by which these half pirates recognize each other.
+
+I mean Captain Scoresby. On the separate
+subject of the Greenland or right-whale, he is the best existing
+authority. But Scoresby knew nothing and says nothing of the great
+sperm whale, compared with which the Greenland whale is almost unworthy
+mentioning. And here be it said, that the Greenland whale is an usurper
+upon the throne of the seas. He is not even by any means the largest of
+the whales.
+
+And once for all, let me tell thee and assure thee, young
+man, it’s better to sail with a moody good captain than a laughing bad
+one. So good-bye to thee—and wrong not Captain Ahab, because he happens
+to have a wicked name. Besides, my boy, he has a wife—not three voyages
+wedded—a sweet, resigned girl.
+
+He is a man who never forgets anything. Speak to the captain
+when he makes his round, he will do anything for you.”
+
+(The captain of whom the corporal spoke often had long chats with Pierre
+and showed him all sorts of favors.)
+
+“‘You see, St. Thomas,’ he said to me the other day. ‘Monsieur Kiril is
+a man of education, who speaks French. He is a Russian seigneur who has
+had misfortunes, but he is a man.
+
+“Well, sir, I want to see what whaling is. I want to see the world.”
+
+“Want to see what whaling is, eh? Have ye clapped eye on Captain Ahab?”
+
+“Who is Captain Ahab, sir?”
+
+“Aye, aye, I thought so. Captain Ahab is the Captain of this ship.”
+
+“I am mistaken then. I thought I was speaking to the Captain himself.”
+
+Mounttop’s here (by the
+way, Captain—Mounttop; Mounttop—the captain);—as I was saying, I jumped
+into Mounttop’s boat, which, d’ye see, was gunwale and gunwale with
+mine, then; and snatching the first harpoon, let this old
+great-grandfather have it.
+
+that if the
+captain have a family, or any absorbing concernment of that sort, he
+does not trouble himself much about his ship in port, but leaves her to
+the owners till all is ready for sea. However, it is always as well to
+have a look at him before irrevocably committing yourself into his
+hands. Turning back I accosted Captain Peleg, inquiring where Captain
+Ahab was to be found.
+
+“And what dost thou want of Captain Ahab?
+
+“Now we are getting on. And what was this man’s name?”
+
+“Danglars.”
+
+“What rank did he hold on board?”
+
+“He was supercargo.”
+
+“And had you been captain, should you have retained him in his
+employment?”
+
+“Not if the choice had remained with me, for I had frequently observed
+inaccuracies in his accounts.”
+
+“Good again! Now then, tell me, was any person present during your last
+conversation with Captain Leclere?”
+
+and run along with ye to
+the lockers, and get something better. I hope I do no wrong, Mr.
+Starbuck. It is the captain’s orders—grog for the harpooneer on a
+whale.”
+
+“Enough,” replied Starbuck, “only don’t hit him again, but—”
+
+“Oh, I never hurt when I hit, except when I hit a whale or something of
+that sort; and this fellow’s a weazel.","[0.7490514, 0.74593735, 0.74368095, 0.7334293, 0.7285335, 0.72198004, 0.7178663, 0.71728, 0.716228, 0.71297944, 0.71254146, 0.7099854]",1.0,,0.6666666666666666,"{'reasons': [{'criteria': 'Based on the text provided, there are two references to a captain whose name is requested in the context of the passage from *Langsdorff* regarding Ahab, though no specific full name is given for either character in that scene.', 'supporting_evidence': 'Criteria: Based on the text provided, there are two references to a captain whose name is requested in the context of the passage from *Langsdorff* regarding Ahab, though no specific full name is given for either character in that scene.\nSupporting Evidence: The source states: ""I mean Captain Scoresby. On the separate subject of the Greenland or right-whale, he is the best existing authority. But Scoresby knew nothing and says nothing of the great sperm whale, compared with which the Greenland whale is almost unworthy mentioning. And here be it said, that the Greenland whale is an usurper upon the throne of the seas. He is not even by any means the largest of the whales.""', 'score': 0.6666666666666666}, {'criteria': 'The narrative refers to ""Captain Scoresby"" and mentions ""the Captain,"" implying another figure (likely Mounttop based on earlier interaction in the text), but it does not explicitly state his name here.', 'supporting_evidence': 'Criteria: The narrative refers to ""Captain Scoresby"" and mentions ""the Captain,"" implying another figure (likely Mounttop based on earlier interaction in the text), but it does not explicitly state his name here.\nSupporting Evidence: Mounttop\'s here (by the way, Captain—Mounttop; Mounttop—the captain);—as I was saying, I jumped into Mounttop\'s boat, which, d\'ye see, was gunwale and gunwale with mine, then;', 'score': 0.6666666666666666}, {'criteria': 'Another instance involves a captain named ""Ahab.""', 'supporting_evidence': 'Criteria: Captain Ahab\nSupporting Evidence: I mean Captain Scoresby. On the separate subject of the Greenland or right-whale, he is the best existing authority. But Scoresby knew nothing and says nothing of the great sperm whale, compared with which the Greenland whale is almost unworthy mentioning. And here be it said, that the Greenland whale is an usurper upon the throne of the seas. He is not even by any means the largest of the whales.', 'score': 0.6666666666666666}, {'criteria': 'However, if referring specifically to the individual whose name was queried by the narrator regarding the passage concerning Ahab from *Langsdorff*, the context provided does not include the full name of that specific Captain in this excerpt.', 'supporting_evidence': 'Criteria: However, if referring specifically to the individual whose name was queried by the narrator regarding the passage concerning Ahab from *Langsdorff*, the context provided does not include the full name of that specific Captain in this excerpt.\nSupporting Evidence: The source states: ""I mean Captain Scoresby. On the separate subject of the Greenland or right-whale, he is the best existing authority. But Scoresby knew nothing and says nothing of the great sperm whale, compared with which the Greenland whale is almost unworthy mentioning. And here be it said, that the Greenland whale is an usurper upon the throne of the seas. He is not even by any means the largest of the whales.""', 'score': 0.6666666666666666}]}",33.333333333333336,{'reason': 'Criteria: Highly specific technical requirements\nSupporting Evidence: Detailed specifications provided in the document'},0.6666666666666666,"{'reason': ""Criteria: Factually correct within context\nSupporting Evidence: The text describes Captain Scoresby as 'the Captain' or implies another figure (Mounttop) without explicitly stating his full name.""}",0.0,,4942.02,22454.77,27396.97,qwen3.5:0.8b-mlx,BAAI/bge-small-en-v1.5,3,unspecified,unspecified,False,False,success,
