@@ -1,4 +1,4 @@
-# Project 1 — Production RAG
+# RAG
 
 A production-style Retrieval-Augmented Generation (RAG) system built from scratch.
 
